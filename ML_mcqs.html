@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Learning Quiz Dashboard</title>
+<style>
+    :root {
+        --bg-color: #E0E5EC;
+        --text-main: #4d4d4d;
+        --text-light: #7a7a7a;
+        --highlight: #ffae00;
+        --correct: #4CAF50;
+        --incorrect: #e57373;
+        
+        /* Neumorphism Shadows */
+        --shadow-light: #ffffff;
+        --shadow-dark: #a3b1c6;
+        
+        --neumorph-out: 9px 9px 16px var(--shadow-dark), -9px -9px 16px var(--shadow-light);
+        --neumorph-in: inset 6px 6px 10px var(--shadow-dark), inset -6px -6px 10px var(--shadow-light);
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        width: 100%;
+        min-height: 100vh;
+        background-color: var(--bg-color);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-main);
+        transition: background-color 0.3s ease;
+    }
+
+    /* --- General Utility Classes --- */
+    .neu-out {
+        background: var(--bg-color);
+        box-shadow: var(--neumorph-out);
+        border-radius: 50px; /* More rounded like pills */
+        border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .neu-in {
+        background: var(--bg-color);
+        box-shadow: var(--neumorph-in);
+        border-radius: 15px;
+        border: none;
+    }
+
+    .neu-btn {
+        border: none;
+        outline: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: var(--text-main);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .neu-btn:active {
+        box-shadow: var(--neumorph-in);
+        transform: translateY(2px);
+    }
+
+    /* --- Menu View --- */
+    #menuView {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 40px 20px;
+        text-align: center;
+    }
+
+    .header-section {
+        margin-bottom: 50px;
+        animation: fadeInDown 0.8s ease-out;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .header-section h1 {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 15px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-shadow: 2px 2px 4px rgba(163,177,198,0.4);
+    }
+
+    .header-section p {
+        font-size: 1.1rem;
+        color: var(--text-light);
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+
+    /* --- Course Data Button (Centered & Wide) --- */
+    .course-data-container {
+        margin-bottom: 50px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        animation: fadeIn 1s ease-out;
+    }
+
+    #courseDataBtn {
+        width: 365px; /* Wide pill shape */
+        height: 52px;
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+        font-size: 1.1rem;
+        border-radius: 50px;
+        z-index: 10;
+    }
+
+    .original-content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        height: 100%;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        color: var(--text-main);
+    }
+    
+    .original-content svg {
+         width: 24px;
+         height: 24px;
+         fill: var(--text-main);
+    }
+
+    .hover-content {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(10px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        background-color: var(--bg-color);
+    }
+
+    #courseDataBtn:hover .original-content {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    #courseDataBtn:hover .hover-content {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    .split-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-grow: 1;
+        flex-basis: 0;
+        height: 100%;
+        text-decoration: none;
+        color: var(--text-main);
+        font-weight: 600;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    
+    .split-link:hover {
+        background-color: rgba(255, 255, 255, 0.4);
+        color: var(--highlight);
+    }
+
+    .hover-content .icon {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+    }
+
+    .divider {
+        width: 1px;
+        height: 60%;
+        background-color: rgba(0,0,0,0.1);
+    }
+
+
+    /* --- Tags Grid Layout --- */
+    .tags-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 25px;
+        max-width: 1100px;
+        margin-bottom: 30px;
+        animation: fadeInUp 0.8s ease-out;
+    }
+
+    .tag-card {
+        padding: 18px 35px;
+        border-radius: 50px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text-main);
+        text-decoration: none;
+        transition: all 0.3s ease;
+        position: relative;
+        min-width: 150px;
+    }
+
+    .tag-card:hover {
+        transform: translateY(-4px);
+        color: var(--highlight);
+    }
+
+    .tag-card:active {
+        transform: translateY(1px);
+        box-shadow: var(--neumorph-in);
+    }
+
+    /* Highlight special exams softly */
+    .tag-card.special-text {
+        color: #0088cc; /* Slight blue tint for Telegram link indication */
+    }
+    
+    .tag-card.special-text:hover {
+        color: var(--highlight);
+    }
+
+    #lecture-info-box {
+        min-height: 40px;
+        margin-top: 30px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        color: var(--text-light);
+        font-style: italic;
+        font-size: 0.9rem;
+    }
+
+    /* --- Quiz View --- */
+    #contentView {
+        display: none;
+        padding: 120px 20px 60px 20px; 
+        max-width: 800px;
+        margin: 0 auto;
+        position: relative;
+    }
+
+    #backButton {
+        position: fixed;
+        top: 30px;
+        left: 30px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        z-index: 100;
+        background-color: var(--text-main);
+        color: var(--bg-color);
+        border: none;
+        box-shadow: 5px 5px 15px rgba(0,0,0,0.25), -5px -5px 15px rgba(255,255,255,0.8);
+        transition: all 0.3s ease;
+    }
+
+    #backButton:hover {
+        background-color: #333;
+        transform: scale(1.1);
+    }
+
+    #backButton:active {
+        transform: scale(0.95);
+    }
+
+    .score-wrapper {
+        position: fixed;
+        top: 30px;
+        right: 30px;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        box-shadow: var(--neumorph-out);
+        background: var(--bg-color);
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .score-wrapper:hover {
+        transform: scale(1.05);
+    }
+    
+    .score-wrapper:active {
+        transform: scale(0.95);
+        box-shadow: var(--neumorph-in);
+    }
+
+    .score-ring {
+        position: relative;
+        width: 85%;
+        height: 85%;
+        border-radius: 50%;
+        background: conic-gradient(var(--highlight) 0deg, var(--bg-color) 0deg);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background 0.5s ease;
+        box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1); 
+    }
+
+    .score-inner {
+        width: 85%;
+        height: 85%;
+        background-color: var(--bg-color);
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: -2px -2px 5px var(--shadow-light), 2px 2px 5px rgba(163,177,198,0.3);
+    }
+
+    .score-number {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+    
+    .score-label {
+        font-size: 0.6rem;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .score-tooltip {
+        position: absolute;
+        top: 50%;
+        right: 120px;
+        transform: translateY(-50%);
+        background-color: var(--text-main);
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.5s ease, transform 0.5s ease;
+        z-index: 99;
+    }
+
+    .score-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: -6px;
+        transform: translateY(-50%);
+        border-width: 6px 0 6px 6px;
+        border-style: solid;
+        border-color: transparent transparent transparent var(--text-main);
+    }
+
+    .score-tooltip.show {
+        opacity: 1;
+        transform: translateY(-50%) translateX(-10px);
+    }
+
+    /* --- Section Header (New) --- */
+    .section-header {
+        width: 100%;
+        text-align: center;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--highlight);
+        margin: 50px 0 25px 0;
+        padding: 15px;
+        background: var(--bg-color);
+        box-shadow: var(--neumorph-out);
+        border-radius: 15px;
+        letter-spacing: 1px;
+    }
+
+    /* --- Summary Modal Styles --- */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(224, 229, 236, 0.85);
+        backdrop-filter: blur(5px);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .modal-content {
+        width: 90%;
+        max-width: 500px;
+        background: var(--bg-color);
+        padding: 30px;
+        border-radius: 30px;
+        box-shadow: var(--neumorph-out);
+        position: relative;
+        text-align: center;
+        max-height: 85vh;
+        overflow-y: auto;
+        border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .close-modal {
+        position: absolute;
+        top: 20px;
+        right: 25px;
+        font-size: 1.8rem;
+        color: var(--text-main);
+        cursor: pointer;
+        line-height: 1;
+    }
+    
+    .modal-title {
+        margin-bottom: 25px;
+        color: var(--text-main);
+    }
+
+    .questions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+        padding: 10px;
+    }
+
+    .q-number {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 700;
+        color: var(--text-light);
+        cursor: pointer;
+        background: var(--bg-color);
+        box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+        transition: all 0.2s ease;
+    }
+
+    .q-number:hover {
+        transform: translateY(-2px);
+        color: var(--highlight);
+    }
+
+    .q-number.correct-q {
+        background-color: var(--bg-color);
+        color: var(--correct);
+        box-shadow: inset 3px 3px 6px #a5d6a7, inset -3px -3px 6px #e8f5e9;
+        border: 1px solid transparent;
+    }
+
+    .q-number.incorrect-q {
+        background-color: var(--bg-color);
+        color: var(--incorrect);
+        box-shadow: inset 3px 3px 6px #ef9a9a, inset -3px -3px 6px #ffebee;
+        border: 1px solid transparent;
+    }
+
+    .modal-hr {
+        border: 0;
+        height: 1px;
+        background: #ccc;
+        margin: 20px 0;
+        opacity: 0.5;
+    }
+
+    .stats-section p {
+        font-size: 1.1rem;
+        margin: 10px 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 20px;
+    }
+
+    .modal-footer-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 30px;
+        padding: 0 15px;
+    }
+
+    .modal-footer-row h3 {
+        margin: 0;
+        color: var(--highlight);
+        font-size: 1.3rem;
+    }
+
+    #modalResetBtn {
+        padding: 10px 25px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        border-radius: 12px;
+    }
+    
+    #modalResetBtn:hover {
+        color: var(--incorrect); 
+        box-shadow: var(--neumorph-in);
+    }
+
+    .quiz-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .quiz-header h2 {
+        color: var(--text-main);
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .question-block {
+        display: flex; 
+        flex-direction: column;
+        gap: 20px;
+        padding: 30px; 
+        margin-bottom: 40px;
+        border-radius: 20px;
+        box-shadow: var(--neumorph-in); 
+        background-color: var(--bg-color);
+        border: 1px solid rgba(255,255,255,0.5);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .question-text {
+        font-weight: 700;
+        font-size: 1.2em;
+        line-height: 1.5;
+        color: var(--text-main);
+        text-align: left;
+        width: 100%;
+        margin-bottom: 10px; 
+    }
+
+    .options-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        width: 100%;
+        margin: 0;
+    }
+
+    .options-list label {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        text-align: left;
+        width: 100%;
+        padding: 18px 25px;
+        cursor: pointer;
+        border-radius: 12px;
+        font-weight: 500;
+        font-size: 1rem;
+        color: var(--text-main);
+        transition: all 0.2s ease;
+        background: var(--bg-color);
+        box-shadow: 6px 6px 10px var(--shadow-dark), -6px -6px 10px var(--shadow-light);
+        border: 1px solid rgba(255,255,255,0.1);
+        white-space: normal; 
+        line-height: 1.4;
+    }
+
+    .options-list label:hover {
+        transform: translateY(-2px);
+        color: var(--highlight);
+    }
+
+    .options-list input[type="radio"] {
+        display: none;
+    }
+
+    .options-list label.selected {
+        box-shadow: var(--neumorph-in);
+        color: var(--highlight);
+        font-weight: 700;
+        transform: translateY(1px);
+    }
+
+    .options-list label.correct {
+        box-shadow: inset 4px 4px 8px #a5d6a7, inset -4px -4px 8px #e8f5e9;
+        color: #2e7d32;
+        border: 1px solid #4CAF50;
+    }
+
+    .options-list label.incorrect {
+        box-shadow: inset 4px 4px 8px #ef9a9a, inset -4px -4px 8px #ffebee;
+        color: #c62828;
+        border: 1px solid #e57373;
+    }
+    
+    .controls {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    .clear-btn {
+        padding: 10px 25px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        color: var(--text-light);
+    }
+    
+    .clear-btn:hover {
+        color: var(--incorrect);
+        box-shadow: var(--neumorph-in);
+    }
+
+    .quiz-footer {
+        text-align: center;
+        margin-top: 50px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(163,177,198,0.3);
+    }
+
+    #tryAgainBtn {
+        padding: 15px 40px;
+        border-radius: 30px;
+        font-size: 1.1rem;
+        color: var(--highlight);
+    }
+
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+        .header-section h1 { font-size: 2rem; }
+        .tag-card { padding: 12px 25px; font-size: 0.9rem; }
+        #backButton { width: 40px; height: 40px; font-size: 1.2rem; left: 15px; }
+        .score-wrapper { width: 80px; height: 80px; right: 15px; top: 15px; }
+        .score-number { font-size: 1rem; }
+        .score-tooltip { right: 90px; }
+        #contentView { padding-top: 120px; padding-left: 15px; padding-right: 15px; }
+        .question-block { padding: 25px; }
+    }
+</style>
+
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script>
+    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+</script>
+</head>
+<body>
+
+    <!-- === VIEW 1: MAIN MENU === -->
+    <div id="menuView">
+        <div class="header-section">
+            <h1>Machine Learning</h1>
+            <p>Select a lecture to start practicing. <br>Questions generated via AI.</p>
+        </div>
+
+        
+
+        <div class="tags-container">
+    <div class="neu-btn neu-out tag-card" data-content-id="lec1">Lecs 1 & 2</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec2">Lec 3 (Gradient Descent)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec3">Lec 4 (Multiple Variables & Normal Equation)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec4">Lec 5 (Logistic Regression)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec5">Lec 6 (PCA)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec6">Lec 7 (Clustering & K-Means)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec7">Lec 8 (Support Vector Machines I)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="lec8">Lec 9 (SVM II - Kernels)</div>
+    <div class="neu-btn neu-out tag-card" data-content-id="gfg_quiz">GeeksforGeeks - Machine Learning Quiz</div>
+</div>
+
+        <div id="lecture-info-box"></div>
+    </div>
+
+    <!-- === VIEW 2: QUIZ CONTENT === -->
+    <div id="contentView">
+        <button id="backButton" title="Back to Menu">&larr;</button>
+
+        <div class="score-wrapper" id="scoreTrigger">
+            <div class="score-ring" id="scoreRing">
+                <div class="score-inner">
+                    <span class="score-number" id="scoreNumber">0/0</span>
+                    <span class="score-label">Score</span>
+                </div>
+            </div>
+            <div class="score-tooltip" id="scoreTooltip">Click to view Summary</div>
+        </div>
+
+        <div class="quiz-header">
+            <h2 id="quizTitle">Lecture Title</h2>
+        </div>
+
+        <form id="quizForm">
+            <!-- Questions injected via JS -->
+        </form>
+    </div>
+
+    <!-- === SUMMARY MODAL === -->
+    <div id="summaryModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h3 class="modal-title">Quiz Summary</h3>
+            <div class="questions-grid" id="questionsGrid"></div>
+            <hr class="modal-hr">
+            <div class="stats-section" id="statsSection"></div>
+            <div class="modal-footer-row">
+                <h3 id="modalFinalScore">Final Score: 0/0</h3>
+                <button id="modalResetBtn" class="neu-btn neu-out">Reset Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+             const allQuizData = {
+  "lec1": {
+      title: "Lectures 1 & 2",
+      questions: [
+          {"id": "sec1q1", "text": "According to Tom Mitchell's definition of Machine Learning, a computer program is said to learn from experience (E) with respect to some task (T) and some performance measure (P), if its performance on T, as measured by P, improves with experience E. In a spam detection program, what does the experience \"E\" represent?", "options": ["The number of emails correctly classified as spam or not spam.", "Classifying emails as spam or not spam.", "Watching you label emails as spam or not spam.", "The algorithm used to filter the emails."], "answer": "Watching you label emails as spam or not spam.", "explanation": "Watching you label the emails provides the data/experience (E) the program learns from. Classifying is the task (T), and the fraction of correctly classified emails is the performance (P)."},
+          {"id": "sec1q2", "text": "What is the key difference between supervised and unsupervised learning? (As appeared in the Midterm Exam)", "options": ["Supervised learning is always more accurate than unsupervised learning.", "Supervised learning is used for clustering, while unsupervised learning is used for regression.", "Supervised learning predicts patterns, while unsupervised learning predicts labels.", "Supervised learning requires labeled data, while unsupervised learning does not."], "answer": "Supervised learning requires labeled data, while unsupervised learning does not.", "explanation": "Supervised learning relies on training data where the \"right answer\" (label) is already known. Unsupervised learning extracts patterns from unlabeled data."},
+          {"id": "sec1q3", "text": "Which of the following algorithms is NOT a supervised machine learning algorithm? (As appeared in the Midterm Exam)", "options": ["Linear Regression", "Logistic Regression", "Decision Tree", "K-means"], "answer": "K-means", "explanation": "K-means is a clustering algorithm, which falls under unsupervised learning."},
+          {"id": "sec1q4", "text": "You are developing algorithms for two problems:<br>Problem 1: Predict how many identical items will sell in the next month.<br>Problem 2: Determine if a customer account is hacked.<br>Should you treat these as classification or regression problems?", "options": ["Both classification.", "Problem 1: regression; Problem 2: classification.", "Problem 1: classification; Problem 2: regression.", "Both regression."], "answer": "Problem 1: regression; Problem 2: classification.", "explanation": "Predicting a continuous real-valued number (number of items) is a Regression problem. Determining a binary outcome (hacked / not hacked) is a Classification problem."},
+          {"id": "sec1q5", "text": "You are studying the behavior of a population and want to find all users who are most similar to each other based on their specific features, without having predefined categories. Which algorithm is the most appropriate for this study?", "options": ["Linear regression", "Logistic regression", "K-means clustering", "Supervised Neural Networks"], "answer": "K-means clustering", "explanation": "Clustering (like K-means) is an unsupervised learning technique used to group similar data points together when no labels are provided."},
+          {"id": "sec1q6", "text": "In the context of the training set notations defined in Lecture 2, what does the variable $m$ represent?", "options": ["The number of features.", "The input variable.", "The number of training examples.", "The output target variable."], "answer": "The number of training examples.", "explanation": "$m$ is the standard notation for the total number of rows (training examples) in the dataset."},
+          {"id": "sec1q7", "text": "In the notation $(x^{(i)}, y^{(i)})$, what does the superscript $(i)$ indicate?", "options": ["The power to which the variable is raised.", "The index of the specific training example in the dataset.", "The number of features in the dataset.", "The parameter to be optimized."], "answer": "The index of the specific training example in the dataset.", "explanation": "The superscript $(i)$ is an index referring to the $i$-th row (training example) in the data table."},
+          {"id": "sec1q8", "text": "What is the correct mathematical representation of the Hypothesis $h_\\theta(x)$ for Univariate Linear Regression (Linear Regression with one variable)?", "options": ["$h_\\theta(x) = \\theta_0 + \\theta_1 x$", "$h_\\theta(x) = \\theta_0 + \\theta_1 x_1 + \\theta_2 x_2$", "$h_\\theta(x) = \\frac{1}{1 + e^{-\\theta^T x}}$", "$h_\\theta(x) = x^{(i)} + y^{(i)}$"], "answer": "$h_\\theta(x) = \\theta_0 + \\theta_1 x$", "explanation": "This is the equation of a straight line, where $x$ is the single input feature, and $\\theta_0, \\theta_1$ are the parameters."},
+          {"id": "sec1q9", "text": "In the linear regression hypothesis $h_\\theta(x) = \\theta_0 + \\theta_1 x$, what do $\\theta_0$ and $\\theta_1$ represent?", "options": ["The input features.", "The target values.", "The model parameters (weights/bias) that the learning algorithm aims to choose.", "The number of training examples."], "answer": "The model parameters (weights/bias) that the learning algorithm aims to choose.", "explanation": "These are the parameters of the model. Changing these values changes the slope and intercept of the hypothesis line."},
+          {"id": "sec1q10", "text": "What is the primary goal of the Cost Function $J(\\theta_0, \\theta_1)$ in Linear Regression?", "options": ["To maximize the difference between the predicted values and actual values.", "To minimize the difference (error) between the predicted hypothesis $h_\\theta(x)$ and the actual output $y$.", "To increase the number of training examples.", "To classify the data into discrete categories."], "answer": "To minimize the difference (error) between the predicted hypothesis $h_\\theta(x)$ and the actual output $y$.", "explanation": "The objective of linear regression is to find the parameters $\\theta_0, \\theta_1$ that minimize the cost function (the squared error)."},
+          {"id": "sec1q11", "text": "Which of the following is the correct formula for the Cost Function (Mean Squared Error) in Linear Regression with one variable?", "options": ["$J(\\theta_0, \\theta_1) = \\frac{1}{2m} \\sum_{i=1}^{m} (h_\\theta(x^{(i)}) - y^{(i)})$", "$J(\\theta_0, \\theta_1) = \\frac{1}{m} \\sum_{i=1}^{m} (h_\\theta(x^{(i)}) + y^{(i)})^2$", "$J(\\theta_0, \\theta_1) = \\frac{1}{2m} \\sum_{i=1}^{m} (h_\\theta(x^{(i)}) - y^{(i)})^2$", "$J(\\theta_0, \\theta_1) = \\frac{1}{2} \\sum_{i=1}^{m} (x^{(i)} - y^{(i)})^2$"], "answer": "$J(\\theta_0, \\theta_1) = \\frac{1}{2m} \\sum_{i=1}^{m} (h_\\theta(x^{(i)}) - y^{(i)})^2$", "explanation": "The formula squares the error term $(h_\\theta(x) - y)^2$ to penalize large errors and divides by $2m$ to make the math easier when taking the derivative during Gradient Descent."},
+          {"id": "sec1q12", "text": "In Lecture 2, contour plots are used to visualize the cost function $J(\\theta_0, \\theta_1)$. What does each single point on a contour line represent?", "options": ["A single training example $(x, y)$.", "A specific pair of parameter values $(\\theta_0, \\theta_1)$ that yield the exact same cost.", "The minimum cost value possible.", "The number of features in the dataset."], "answer": "A specific pair of parameter values $(\\theta_0, \\theta_1)$ that yield the exact same cost.", "explanation": "In a contour plot, all points lying on the same ellipse (contour line) have the same value for the cost function $J$."},
+          {"id": "sec1q13", "text": "If the learning algorithm perfectly fits all the training data such that the predicted values exactly match the actual values ($h_\\theta(x^{(i)}) = y^{(i)}$ for all $i$), what will be the value of the Cost Function $J(\\theta_0, \\theta_1)$?", "options": ["Infinity", "1", "0", "-1"], "answer": "0", "explanation": "If the hypothesis predicts every value perfectly, the difference $(h_\\theta(x) - y)$ is zero for all examples, making the sum of squared errors equal to zero."},
+          {"id": "sec1q14", "text": "Which of the following tasks is an example of an Unsupervised Learning problem?", "options": ["Predicting the price of a house based on its size.", "Identifying if an email is Spam or Not Spam.", "Automatically grouping a set of news articles found on the web into clusters of similar stories.", "Diagnosing a patient as having diabetes or not based on past medical records."], "answer": "Automatically grouping a set of news articles found on the web into clusters of similar stories.", "explanation": "Grouping news articles without predefined categories is a clustering task, which is an unsupervised learning method. The other options involve predicting known target labels or values."},
+          {"id": "sec1q15", "text": "Which of the following ML algorithms can be used with unlabeled data? (As appeared in the Midterm Exam)", "options": ["Linear Regression", "Logistic Regression", "Clustering algorithm", "Instance-based algorithms"], "answer": "Clustering algorithm", "explanation": "Unlabeled data has no target variable, and Clustering algorithms (like K-Means) are explicitly designed to find structure in such data."},
+      ]
+  },
+  "lec2": {
+      title: "Lecture 3 (Gradient Descent)",
+      questions: [
+          {"id": "sec2q1", "text": "Which of the following statements is true about stochastic gradient descent? (As appeared in the Midterm Exam)", "options": ["It processes one training example per iteration.", "It is not preferred if the number of training examples is large.", "It processes all the training examples for each iteration of gradient descent.", "It is computationally very expensive if the number of training examples is large."], "answer": "It processes one training example per iteration.", "explanation": "Stochastic Gradient Descent (SGD) updates the parameters using only one training example at a time, making it faster per iteration compared to Batch Gradient Descent (which uses all examples)."},
+          {"id": "sec2q2", "text": "What happens when the learning rate ($\\alpha$) is too high in Gradient Descent? (As appeared in the Midterm & Old Q&A)", "options": ["It always reaches the minima quickly.", "It overshoots the minima and the cost function $J(\\theta)$ may fail to decrease or even diverge.", "Most of the times, it overshoots the maxima.", "Nothing happens, it just takes more time."], "answer": "It overshoots the minima and the cost function $J(\\theta)$ may fail to decrease or even diverge.", "explanation": "If $\\alpha$ is too large, the algorithm takes steps that are too big, overshooting the minimum of the cost function. This causes the cost to increase rather than decrease over iterations (divergence)."},
+          {"id": "sec2q3", "text": "Gradient descent always gives the global minimal cost function regardless of the problem type. Is this statement True or False? (As appeared in the Midterm Exam)", "options": ["True", "False"], "answer": "False", "explanation": "Gradient descent finds a local minimum. If the cost function is convex (like a bowl, as in Linear Regression), the local minimum is the global minimum. However, for non-convex functions (like in Neural Networks), it might get stuck in a local minimum that is not the absolute lowest point."},
+          {"id": "sec2q4", "text": "In the Gradient Descent update rule: $\\theta_j := \\theta_j - \\alpha \\frac{\\partial}{\\partial \\theta_j} J(\\theta_0, \\theta_1)$, what does $\\alpha$ represent?", "options": ["The number of iterations.", "The learning rate.", "The error margin.", "The derivative of the cost function."], "answer": "The learning rate.", "explanation": "$\\alpha$ (Alpha) is the learning rate. It controls the size of the step the algorithm takes downhill during each iteration."},
+          {"id": "sec2q5", "text": "If you are running Gradient Descent and you notice that the value of the cost function $J(\\theta)$ is increasing after every iteration, what is the most likely cause? (As appeared in Old Q&A)", "options": ["The learning rate $\\alpha$ is too large.", "The learning rate $\\alpha$ is too small.", "The algorithm has reached a local minimum.", "The number of training examples $m$ is too small."], "answer": "The learning rate $\\alpha$ is too large.", "explanation": "An increasing cost function is a clear sign of divergence, which happens when the steps (determined by $\\alpha$) are too large, overshooting the minimum at each step."},
+          {"id": "sec2q6", "text": "What happens if the current parameter value is already at a local minimum when running Gradient Descent?", "options": ["The algorithm will overshoot and leave the minimum.", "The parameter $\\theta_j$ will not change its value.", "The algorithm will increase the learning rate to escape the minimum.", "The cost function will become negative."], "answer": "The parameter $\\theta_j$ will not change its value.", "explanation": "At a local minimum, the slope (derivative) is zero: $\\frac{\\partial}{\\partial \\theta_j} J(\\theta) = 0$. Looking at the update rule ($\\theta_j := \\theta_j - \\alpha \\times 0$), the value of $\\theta_j$ remains exactly the same."},
+          {"id": "sec2q7", "text": "According to Lecture 3, what is a common problem with Gradient Descent if the learning rate $\\alpha$ is very small?", "options": ["It will diverge and fail to find the minimum.", "It will take too much time (many iterations) to converge.", "It will find the global maximum instead of the minimum.", "It will automatically increase the learning rate over time."], "answer": "It will take too much time (many iterations) to converge.", "explanation": "A very small learning rate means the algorithm takes very tiny steps. While it will eventually reach the minimum, it will be computationally slow and take a long time to converge."},
+          {"id": "sec2q8", "text": "In Gradient Descent, when updating parameters $\\theta_0$ and $\\theta_1$, how should the updates be performed?", "options": ["Update $\\theta_0$ first, then use the new $\\theta_0$ to calculate and update $\\theta_1$.", "The order does not matter as long as they are updated.", "They must be updated simultaneously (Simultaneous Update).", "Only update one parameter per iteration, alternating between them."], "answer": "They must be updated simultaneously (Simultaneous Update).", "explanation": "In standard gradient descent, you must compute the updates for all $\\theta_j$ using the old values of $\\theta$, store them in temporary variables, and then update all $\\theta_j$ simultaneously."},
+          {"id": "sec2q9", "text": "Which of the following optimization algorithms are mentioned in Lecture 3 as alternatives when standard Gradient Descent gets stuck in a local minimum?", "options": ["K-means and PCA", "Adam and RMSprop", "Logistic Regression and SVM", "Normal Equation"], "answer": "Adam and RMSprop", "explanation": "The lecture slides explicitly mention \"Adam\" and \"RMSprop\" as advanced optimization algorithms designed to overcome issues like getting stuck in local minima or saddle points."},
+          {"id": "sec2q10", "text": "If you are applying Gradient Descent to Linear Regression with the Mean Squared Error (MSE) cost function, you are guaranteed that the algorithm will not get stuck in a bad local minimum (assuming $\\alpha$ is appropriate). Why?", "options": ["Because Linear Regression has no parameters.", "Because the MSE cost function for Linear Regression is always a convex (bowl-shaped) function.", "Because the learning rate automatically adjusts.", "Because Gradient Descent is perfect."], "answer": "Because the MSE cost function for Linear Regression is always a convex (bowl-shaped) function.", "explanation": "The MSE cost function for linear regression forms a convex surface (like a bowl). A convex function has only one global minimum and no other local minima, so gradient descent will always converge to the global optimum."},
+      ]
+  },
+  "lec3": {
+      title: "Lecture 4 (Multiple Variables & Normal Equation)",
+      questions: [
+          {"id": "sec3q1", "text": "In the context of Multiple Linear Regression, if the hypothesis is given by $h_\\theta(x) = \\theta_0 + \\theta_1 x_1 + \\theta_2 x_2 + ... + \\theta_n x_n$, what does the variable $n$ represent?", "options": ["The number of training examples.", "The number of features (variables).", "The value of the cost function.", "The learning rate."], "answer": "The number of features (variables).", "explanation": "$n$ is the standard notation for the number of features (independent variables) available for each training example. $m$ represents the number of training examples."},
+          {"id": "sec3q2", "text": "In the matrix representation of features $x^{(i)}$, by convention, what is the value of the added feature $x_0^{(i)}$ for every training example?", "options": ["0", "The same as $x_1^{(i)}$", "1", "It is a random value."], "answer": "1", "explanation": "To make the matrix multiplication work seamlessly ($h_\\theta(x) = \\theta^T x$), we add a \"dummy\" feature $x_0 = 1$ to every example so that $\\theta_0 \\times x_0 = \\theta_0$ (which is the y-intercept or bias term)."},
+          {"id": "sec3q3", "text": "What is the main purpose of \"Feature Scaling\" in Gradient Descent?", "options": ["To increase the number of features.", "To reduce the number of training examples.", "To make sure features are on a similar scale so gradient descent descends more directly to the minimum and converges faster.", "To transform a regression problem into a classification problem."], "answer": "To make sure features are on a similar scale so gradient descent descends more directly to the minimum and converges faster.", "explanation": "If features are on very different scales (e.g., $x_1$ ranges from 0-1 and $x_2$ ranges from 0-1000), the cost function contours will be highly elliptical, causing Gradient Descent to oscillate and converge very slowly. Scaling them roughly to $-1 \\le x_i \\le 1$ speeds up convergence."},
+          {"id": "sec3q4", "text": "Which of the following is a common method for Feature Scaling?", "options": ["Mean Normalization: $x_i = \\frac{x_i - \\mu_i}{s_i}$", "Normal Equation: $\\theta = (X^T X)^{-1} X^T y$", "Polynomial Regression", "Gradient Checking"], "answer": "Mean Normalization: $x_i = \\frac{x_i - \\mu_i}{s_i}$", "explanation": "Mean normalization replaces $x_i$ with $x_i - \\mu_i$ to make features have approximately zero mean, and then divides by the range or standard deviation ($s_i$)."},
+          {"id": "sec3q5", "text": "If you define a new feature by combining multiple existing features (e.g., Area = width $\\times$ depth), what is this technique called?", "options": ["Normal Equation", "Feature Scaling", "Designing new features / Polynomial Regression", "Cost Function minimization"], "answer": "Designing new features / Polynomial Regression", "explanation": "You don't have to stick with the exact features you are given. Combining them or using polynomial terms ($x^2, x^3, \\sqrt{x}$) can often create a model that fits the data much better."},
+          {"id": "sec3q6", "text": "What is the mathematical formula for the Normal Equation used to solve for the optimal $\\theta$ analytically?", "options": ["$\\theta = (X^T X)^{-1} X^T y$", "$\\theta = X^T (X X^T)^{-1} y$", "$\\theta = \\theta - \\alpha \\frac{\\partial}{\\partial \\theta} J(\\theta)$", "$\\theta = X^T y (X^T X)$"], "answer": "$\\theta = (X^T X)^{-1} X^T y$", "explanation": "This formula computes the parameters $\\theta$ that minimize the cost function $J(\\theta)$ directly in one step, without needing iteration."},
+          {"id": "sec3q7", "text": "Which of the following is an advantage of the Normal Equation over Gradient Descent? (As derived from the lecture comparison)", "options": ["It works very fast even when the number of features ($n$) is extremely large (e.g., $n = 10^6$).", "No need to choose a learning rate ($\\alpha$) and no need to iterate.", "It is well-suited for classification problems like Logistic Regression.", "It does not require computing the inverse of any matrix."], "answer": "No need to choose a learning rate ($\\alpha$) and no need to iterate.", "explanation": "The Normal Equation provides an exact analytical solution in one step, so you don't have to tune $\\alpha$ or run multiple iterations."},
+          {"id": "sec3q8", "text": "Which of the following is a DISADVANTAGE of the Normal Equation?", "options": ["It requires feature scaling to work.", "It is an iterative process.", "You need to choose an appropriate learning rate.", "It is computationally very slow if the number of features ($n$) is very large."], "answer": "It is computationally very slow if the number of features ($n$) is very large.", "explanation": "The Normal Equation requires computing the inverse of an $n \\times n$ matrix: $(X^T X)^{-1}$. The computational complexity of matrix inversion is approximately $O(n^3)$. If $n$ is very large (e.g., $10^4$ or more), it becomes incredibly slow."},
+          {"id": "sec3q9", "text": "Does the Normal Equation require Feature Scaling?", "options": ["Yes, otherwise it will not converge.", "Yes, to prevent getting stuck in local minima.", "No, feature scaling is not necessary when using the Normal Equation.", "Only if the number of features is greater than the number of training examples."], "answer": "No, feature scaling is not necessary when using the Normal Equation.", "explanation": "Because the Normal Equation solves for the exact minimum mathematically in one step, the scale of the features does not affect the calculation or the final result. Feature scaling is only needed for iterative algorithms like Gradient Descent."},
+          {"id": "sec3q10", "text": "If you are building a linear regression model where the number of features ($n$) is 1,000,000, which algorithm should you choose to find $\\theta$?", "options": ["Normal Equation", "Gradient Descent", "Support Vector Machines", "K-Means"], "answer": "Gradient Descent", "explanation": "For a very large number of features ($n = 10^6$), computing the inverse of a $10^6 \\times 10^6$ matrix in the Normal Equation is computationally impossible. Gradient descent scales well to a large number of features."},
+          {"id": "sec3q11", "text": "In the context of the Normal Equation, what does the matrix $X$ (the Design Matrix) contain?", "options": ["Only the target output values $y$.", "The parameter values $\\theta$.", "All the training examples, where each row represents one training example including the added $x_0=1$ feature.", "The cost function values for each iteration."], "answer": "All the training examples, where each row represents one training example including the added $x_0=1$ feature.", "explanation": "The design matrix $X$ is an $m \\times (n+1)$ matrix where every row is a training example, and the first column is all 1s (for the bias term $x_0$)."},
+          {"id": "sec3q12", "text": "Why might the matrix $X^T X$ be non-invertible (singular) when trying to compute the Normal Equation?", "options": ["You have too many training examples ($m > n$).", "You have redundant features (e.g., linearly dependent features like size in feet and size in meters) or too many features ($n \\ge m$).", "You did not perform feature scaling.", "The learning rate is too large."], "answer": "You have redundant features (e.g., linearly dependent features like size in feet and size in meters) or too many features ($n \\ge m$).", "explanation": "A matrix is non-invertible if there are linear dependencies between columns (redundant features) or if you have more features than training examples ($n \\ge m$). In software like Octave/MATLAB, using the pinv (pseudo-inverse) function can often bypass this issue."},
+      ]
+  },
+  "lec4": {
+      title: "Lecture 5 (Logistic Regression)",
+      questions: [
+          {"id": "sec4q1", "text": "What kind of algorithm is logistic regression? (As appeared in the Final Exam)", "options": ["Cost function minimization", "Linear Regression", "Classification", "Clustering"], "answer": "Classification", "explanation": "Despite its name containing the word \"regression\", Logistic Regression is a Classification algorithm used when the output variable $y$ takes discrete values (e.g., 0 or 1)."},
+          {"id": "sec4q2", "text": "In a logistic regression problem, if the algorithm predicts a probability, and the threshold value is 0.5. If $h_\\theta(x) = 0.7$ for a particular instance, what is the predicted value of $y$? (As appeared in the Midterm Exam)", "options": ["0", "0.3", "0.7", "1"], "answer": "1", "explanation": "Since the predicted probability $0.7$ is greater than or equal to the threshold $0.5$, the model predicts the positive class ($y = 1$)."},
+          {"id": "sec4q3", "text": "What is the function used in Logistic Regression to map any real-valued number into a value between 0 and 1?", "options": ["Linear function", "Sigmoid (or Logistic) function", "ReLU function", "Normal Equation"], "answer": "Sigmoid (or Logistic) function", "explanation": "The Sigmoid function $g(z) = \\frac{1}{1 + e^{-z}}$ is used to squash the output of the linear equation $\\theta^T x$ to a value between 0 and 1, representing a probability."},
+          {"id": "sec4q4", "text": "The cost function for logistic regression and linear regression are exactly the same. (As appeared in the Midterm Exam)", "options": ["True", "False"], "answer": "False", "explanation": "We cannot use the Mean Squared Error (MSE) cost function for Logistic Regression because the sigmoid function makes the MSE cost function non-convex (it will have many local minima). Instead, Logistic Regression uses a logarithmic cost function (Cross-Entropy)."},
+          {"id": "sec4q5", "text": "If $y = 1$ in Logistic Regression, what is the cost associated with a prediction $h_\\theta(x)$?", "options": ["$-\\log(h_\\theta(x))$", "$-\\log(1 - h_\\theta(x))$", "$\\frac{1}{2}(h_\\theta(x) - y)^2$", "$0$"], "answer": "$-\\log(h_\\theta(x))$", "explanation": "According to the specific cost function defined for Logistic Regression, if the actual class is 1, the cost is $-\\log(h_\\theta(x))$. This heavily penalizes the model if it predicts a value close to 0 when the actual value is 1."},
+          {"id": "sec4q6", "text": "A data scientist wants to predict the probability of death from heart disease based on three risk factors: age, gender, and blood cholesterol level. What is the most appropriate method for this project? (As appeared in Old Q&A)", "options": ["Linear regression", "Logistic regression", "K-means clustering", "Reinforcement learning"], "answer": "Logistic regression", "explanation": "The problem is predicting a binary outcome (death or survival) based on multiple features. Logistic regression is designed precisely for calculating the probability of binary classification problems."},
+          {"id": "sec4q7", "text": "In Logistic Regression, the output $h_\\theta(x)$ is interpreted as:", "options": ["The exact value of the target variable.", "The estimated probability that $y=1$ on input $x$, parameterized by $\\theta$.", "The distance from the decision boundary.", "The cost of the error."], "answer": "The estimated probability that $y=1$ on input $x$, parameterized by $\\theta$.", "explanation": "The output of the hypothesis is a number between 0 and 1, which represents $P(y=1 | x ; \\theta)$ (the probability that $y=1$, given $x$, parameterized by $\\theta$)."},
+          {"id": "sec4q8", "text": "What is the \"Decision Boundary\" in Logistic Regression?", "options": ["The maximum value of the cost function.", "The line or plane that separates the area where $y=0$ is predicted from the area where $y=1$ is predicted.", "The number of training examples used.", "The threshold value for the learning rate."], "answer": "The line or plane that separates the area where $y=0$ is predicted from the area where $y=1$ is predicted.", "explanation": "The decision boundary is the line (or hyperplane in higher dimensions) created by setting $\\theta^T x = 0$. It separates the space into two regions for the two classes."},
+          {"id": "sec4q9", "text": "If you are doing multi-class classification (e.g., $y \\in \\{1, 2, 3\\}$) using Logistic Regression, which method should you use?", "options": ["Use a single Logistic Regression classifier and change the threshold to 0.33.", "Use One-vs-all (or One-vs-rest) classification.", "Logistic regression cannot be used for multi-class problems.", "Normal Equation."], "answer": "Use One-vs-all (or One-vs-rest) classification.", "explanation": "In one-vs-all classification, you train a separate binary logistic regression classifier $h_\\theta^{(i)}(x)$ for each class $i$ to predict the probability that $y = i$. Then, for a new input, you pick the class that maximizes this probability."},
+          {"id": "sec4q10", "text": "What is the main reason we do NOT use Linear Regression for Classification problems? (Derived from Lecture 5)", "options": ["It is too slow to compute.", "It requires feature scaling.", "It can output predictions less than 0 or greater than 1, and adding new data points far to the right/left can drastically shift the fitted line and change the threshold boundary.", "It cannot handle multiple variables."], "answer": "It can output predictions less than 0 or greater than 1, and adding new data points far to the right/left can drastically shift the fitted line and change the threshold boundary.", "explanation": "Linear regression aims to fit a straight line, which is highly sensitive to outliers. A single outlier can shift the line so much that the 0.5 threshold boundary moves, causing many previously correct classifications to become incorrect. Also, probabilities must be bounded between 0 and 1."},
+      ]
+  },
+  "lec5": {
+      title: "Lecture 6 (PCA)",
+      questions: [
+          {"id": "sec5q1", "text": "Which of the following is a primary motivation for Dimensionality Reduction? (Derived from Lecture 6)", "options": ["To increase the number of features to improve model accuracy.", "To transform a regression problem into a classification problem.", "Data Compression (to reduce memory/disk needed and speed up learning) and Data Visualization.", "To add regularization to a Logistic Regression model."], "answer": "Data Compression (to reduce memory/disk needed and speed up learning) and Data Visualization.", "explanation": "Dimensionality reduction is mainly used to compress data (saving space and speeding up training) and to visualize high-dimensional data by reducing it to 2D or 3D."},
+          {"id": "sec5q2", "text": "Principal Component Analysis (PCA) is an algorithm that can be used for:", "options": ["Supervised learning (Classification).", "Unsupervised learning (Dimensionality Reduction).", "Supervised learning (Linear Regression).", "Reinforcement learning."], "answer": "Unsupervised learning (Dimensionality Reduction).", "explanation": "PCA is an unsupervised learning algorithm because it only looks at the input features (X) to find the structure (principal components) without needing any target labels (y)."},
+          {"id": "sec5q3", "text": "What is the objective of the PCA algorithm when reducing data from 2D to 1D?", "options": ["To find a line that maximizes the vertical distance from the points to the line.", "To find a line that minimizes the projection error (the sum of squares of the distances of the points to their projections on the line).", "To predict the value of $y$ based on $x$.", "To separate the data points into two different clusters."], "answer": "To find a line that minimizes the projection error (the sum of squares of the distances of the points to their projections on the line).", "explanation": "PCA tries to find a lower-dimensional surface (like a line or a plane) onto which to project the data, such that the squared distances from the original points to the projected points are minimized."},
+          {"id": "sec5q4", "text": "Is PCA the same as Linear Regression?", "options": ["Yes, both algorithms fit a line to the data.", "No, Linear Regression minimizes the vertical error to predict $y$, while PCA minimizes the orthogonal (perpendicular) projection error and treats all variables equally.", "Yes, they both require labeled data $y$.", "No, PCA is only used for classification."], "answer": "No, Linear Regression minimizes the vertical error to predict $y$, while PCA minimizes the orthogonal (perpendicular) projection error and treats all variables equally.", "explanation": "This is a crucial distinction. Linear Regression predicts a special variable $y$ by minimizing the vertical distance. PCA has no special variable $y$; it treats all $x$ features equally and minimizes the shortest orthogonal distance to the line."},
+          {"id": "sec5q5", "text": "Before applying PCA, what preprocessing step MUST be performed on the dataset?", "options": ["Feature scaling / Mean normalization", "Adding polynomial features", "Converting all features to binary values", "Removing the training examples with negative values"], "answer": "Feature scaling / Mean normalization", "explanation": "It is essential to perform mean normalization (ensuring features have a mean of 0) and feature scaling (ensuring features have comparable scales) before running PCA, otherwise, features with larger scales will incorrectly dominate the principal components."},
+          {"id": "sec5q6", "text": "What is a \"Bad use\" of PCA according to Lecture 6?", "options": ["Using it to speed up the training of a logistic regression model.", "Using it to visualize a dataset with 50 features.", "Using PCA to reduce the number of features specifically to prevent Overfitting.", "Using it to compress image data to save disk space."], "answer": "Using PCA to reduce the number of features specifically to prevent Overfitting.", "explanation": "PCA is NOT a good way to address overfitting. PCA throws away some information without considering the labels ($y$). To prevent overfitting, you should use Regularization instead."},
+          {"id": "sec5q7", "text": "When designing a Machine Learning system, should PCA be applied to the test set to find new principal components?", "options": ["Yes, PCA must be run independently on the training set, cross-validation set, and test set.", "No, PCA should only be run on the training set to find the mapping (matrices). This same mapping is then applied to the cross-validation and test sets.", "PCA should only be applied to the test set.", "PCA cannot be used if there is a test set."], "answer": "No, PCA should only be run on the training set to find the mapping (matrices). This same mapping is then applied to the cross-validation and test sets.", "explanation": "You run PCA only on the training data to learn the transformation matrix. You then use this exact same transformation to reduce the dimensions of your cross-validation and test sets."},
+          {"id": "sec5q8", "text": "When choosing $k$ (the number of principal components to retain), what is a common criterion used?", "options": ["Choose $k$ such that 10% of the variance is retained.", "Choose $k$ to be exactly half of the original features $n$.", "Choose $k$ such that a high percentage (e.g., 99% or 95%) of the variance is retained.", "Choose $k = 1$ always to maximize compression."], "answer": "Choose $k$ such that a high percentage (e.g., 99% or 95%) of the variance is retained.", "explanation": "We typically want to retain 99% (or 95%) of the variance in the data, ensuring that the compressed data still accurately represents the original dataset while reducing the dimensions significantly."},
+      ]
+  },
+  "lec6": {
+      title: "Lecture 7 (Clustering & K-Means)",
+      questions: [
+          {"id": "sec6q1", "text": "Which of the following is a classic example of an Unsupervised Learning problem? (As appeared in the Lectures and Old Q&A)", "options": ["Predicting the price of a house based on its size.", "Given a database of customer data, automatically discovering market segments and grouping customers into them.", "Diagnosing a patient as having diabetes or not based on medical records.", "Determining if an email is Spam or Not Spam."], "answer": "Given a database of customer data, automatically discovering market segments and grouping customers into them.", "explanation": "Market segmentation without prior labeled categories is a Clustering problem, which falls under Unsupervised Learning."},
+          {"id": "sec6q2", "text": "What is the primary objective of the K-means clustering algorithm?", "options": ["To find the best line that fits the training data.", "To minimize the prediction error for a continuous target variable.", "To group unlabeled data into $K$ distinct clusters based on feature similarity.", "To reduce the number of features in a dataset."], "answer": "To group unlabeled data into $K$ distinct clusters based on feature similarity.", "explanation": "K-means is a clustering algorithm designed to partition an unlabeled dataset into $K$ distinct, non-overlapping subgroups (clusters)."},
+          {"id": "sec6q3", "text": "What is the very first step in the K-means algorithm? (Derived from Lecture 6/7 slides)", "options": ["Compute the distance between all data points.", "Randomly initialize $K$ cluster centroids.", "Assign each data point to the closest cluster centroid.", "Move the centroids to the mean of their assigned points."], "answer": "Randomly initialize $K$ cluster centroids.", "explanation": "The algorithm must start by randomly placing $K$ centroids in the feature space. A common method is to randomly pick $K$ actual training examples to act as the initial centroids."},
+          {"id": "sec6q4", "text": "The K-means algorithm iteratively performs two main steps until it converges. What are these two steps?", "options": ["Feature scaling and Mean normalization.", "Cluster assignment (assign points to the closest centroid) and Move centroid (move centroid to the mean of assigned points).", "Forward propagation and Backward propagation.", "Gradient descent and Cost calculation."], "answer": "Cluster assignment (assign points to the closest centroid) and Move centroid (move centroid to the mean of assigned points).", "explanation": "In every iteration, K-means first assigns every data point to the nearest centroid. Then, it recalculates the position of each centroid by taking the average (mean) of all the points assigned to it."},
+          {"id": "sec6q5", "text": "What is a known issue with the K-means algorithm regarding its convergence?", "options": ["It requires a labeled dataset to converge.", "It always takes an infinite amount of time to run.", "It can get stuck in Local Optima depending on the random initialization.", "It cannot be used if the dataset has more than 2 features."], "answer": "It can get stuck in Local Optima depending on the random initialization.", "explanation": "Because the initial centroids are chosen randomly, K-means might converge to a sub-optimal solution (a local minimum of the cost function) rather than the best possible clustering."},
+          {"id": "sec6q6", "text": "How can you overcome the problem of K-means getting stuck in a bad Local Optima?", "options": ["Run the algorithm only once with a very large $K$.", "Run the K-means algorithm multiple times with different random initializations, and pick the clustering that gives the lowest cost function (distortion).", "Use Normal Equation instead.", "Increase the learning rate $\\alpha$."], "answer": "Run the K-means algorithm multiple times with different random initializations, and pick the clustering that gives the lowest cost function (distortion).", "explanation": "Running the algorithm multiple times (e.g., 50-100 times) and choosing the result with the lowest distortion cost function ensures you have a much better chance of finding the global optimum."},
+          {"id": "sec6q7", "text": "What is the \"Elbow Method\" used for in Machine Learning?", "options": ["To choose the optimal learning rate $\\alpha$ in Gradient Descent.", "To determine if the model is overfitting or underfitting.", "To choose the optimal number of principal components $k$ in PCA.", "To choose the appropriate number of clusters $K$ in K-means."], "answer": "To choose the appropriate number of clusters $K$ in K-means.", "explanation": "The Elbow Method involves plotting the Cost Function (Distortion) against different values of $K$. The point where the distortion drops sharply and then levels off (looking like an elbow) is generally a good choice for $K$."},
+          {"id": "sec6q8", "text": "You are studying the behavior of a population, and you are provided with multidimensional data at the individual level. You identified four specific individuals who are valuable to your study, and would like to find all users who are most similar to each individual. Which algorithm is the most appropriate for this study? (As appeared in Old Q&A)", "options": ["Linear regression", "Logistic regression", "K-means clustering", "Decision trees"], "answer": "K-means clustering", "explanation": "Since the goal is to find users who are similar to each other based on features without predefined labels, an unsupervised clustering algorithm like K-means is the correct choice."},
+      ]
+  },
+  "lec7": {
+      title: "Lecture 8 (Support Vector Machines I)",
+      questions: [
+          {"id": "sec7q1", "text": "Support Vector Machine (SVM) is a discriminative classifier defined by a separating hyperplane. (As appeared in the Final Exam)", "options": ["True", "False"], "answer": "True", "explanation": "SVM works by finding a straight line (in 2D) or a hyperplane (in multi-dimensions) that distinctly classifies the data points into different classes."},
+          {"id": "sec7q2", "text": "In the context of the SVM algorithm (Lecture 8), how are the target labels ($t$ or $y$) for binary classification typically represented, which is a slight change from Logistic Regression?", "options": ["$0$ for negative class and $1$ for positive class.", "$-1$ for negative class and $+1$ for positive class.", "$1$ for negative class and $2$ for positive class.", "Continuous values between $0$ and $1$."], "answer": "$-1$ for negative class and $+1$ for positive class.", "explanation": "As stated in the lecture slides, SVM typically changes the notation to use $t = 1$ for the positive class and $t = -1$ for the negative class to simplify the mathematical formulation of the margin."},
+          {"id": "sec7q3", "text": "What is the primary objective of a Support Vector Machine (SVM) when finding a decision boundary?", "options": ["To fit a curve that passes through all data points perfectly.", "To minimize the distance between the data points and the decision boundary.", "To find a linear classifier with the maximal margin between the classes.", "To group data into clusters based on their similarities."], "answer": "To find a linear classifier with the maximal margin between the classes.", "explanation": "Unlike other classifiers that just find any line that separates the data, SVM specifically looks for the \"Max-margin\" classification\u2014the line that is furthest away from the closest training points of both classes."},
+          {"id": "sec7q4", "text": "What exactly are the \"Support Vectors\" in an SVM model?", "options": ["All the points in the training dataset.", "The data points that are misclassified by the model.", "The parameters $w$ and $b$ of the model.", "The specific data points that lie exactly on the boundaries of the margin and dictate the position of the separating hyperplane."], "answer": "The specific data points that lie exactly on the boundaries of the margin and dictate the position of the separating hyperplane.", "explanation": "The support vectors are the critical points closest to the decision boundary. If you remove all other data points except the support vectors, the decision boundary would remain completely unchanged."},
+          {"id": "sec7q5", "text": "Minimizing a quadratic objective function $\\frac{1}{2}||w||^2$ subject to certain constraints where $i=1$ to $n$, in SVM is known as the primal formulation of linear SVMs. (As appeared in the Final Exam)", "options": ["True", "False"], "answer": "True", "explanation": "To maximize the margin (which is $\\frac{1}{||w||}$), we instead minimize $\\frac{1}{2}||w||^2$. This optimization problem with its constraints is mathematically known as the \"primal formulation\" of the linear SVM."},
+          {"id": "sec7q6", "text": "In the mathematical derivation of SVM, the margin is proportional to $\\frac{1}{||w||}$. Therefore, finding the maximum margin requires:", "options": ["Maximizing $||w||$", "Minimizing $||w||$ (or $\\frac{1}{2}||w||^2$)", "Setting $w$ to zero.", "Ignoring $w$ and optimizing only the bias $b$."], "answer": "Minimizing $||w||$ (or $\\frac{1}{2}||w||^2$)", "explanation": "Since the margin is the reciprocal of the weight vector's norm ($||w||$), making the margin as large as possible means making $||w||$ as small as possible."},
+          {"id": "sec7q7", "text": "According to the dual formulation of SVM, the weight vector $w$ can be expressed as a linear combination of the training examples: $w = \\sum \\alpha_i t^{(i)} x^{(i)}$. For which data points is the multiplier $\\alpha_i$ strictly greater than zero ($\\alpha_i > 0$)?", "options": ["For all training examples.", "Only for the misclassified examples.", "Only for the Support Vectors.", "Only for the data points far away from the margin."], "answer": "Only for the Support Vectors.", "explanation": "A remarkable property of SVM is that only a small subset of the training data has $\\alpha_i \\neq 0$. These specific examples are the Support Vectors. For all other points, $\\alpha_i = 0$."},
+          {"id": "sec7q8", "text": "Which of the following is a key difference between Logistic Regression and SVM?", "options": ["Logistic Regression is for classification, while SVM is only for regression.", "Logistic regression considers all data points to minimize log-loss, while the final SVM decision boundary is determined solely by a few points (the support vectors).", "Logistic Regression requires labeled data, but SVM does not.", "SVM outputs a probability between 0 and 1, while Logistic Regression outputs -1 or +1."], "answer": "Logistic regression considers all data points to minimize log-loss, while the final SVM decision boundary is determined solely by a few points (the support vectors).", "explanation": "SVM focuses entirely on the hardest-to-classify examples (the support vectors on the margin), ignoring points that are safely far away from the boundary. Logistic regression, however, takes into account the probability of all points."},
+      ]
+  },
+  "lec8": {
+      title: "Lecture 9 (SVM II - Kernels)",
+      questions: [
+          {"id": "sec8q1", "text": "What is the main purpose of using the \"Kernel Trick\" in Support Vector Machines (SVM)?", "options": ["To increase the margin size of a linear classifier.", "To reduce the number of support vectors and speed up the algorithm.", "To map non-linearly separable data into a higher-dimensional space where a linear decision boundary can separate it.", "To transform the SVM into a clustering algorithm."], "answer": "To map non-linearly separable data into a higher-dimensional space where a linear decision boundary can separate it.", "explanation": "When data cannot be separated by a straight line in its original space, Kernels transform the data into a higher (sometimes infinite) dimensional space where a linear hyperplane can easily separate the classes."},
+          {"id": "sec8q2", "text": "Which of the following statements is TRUE regarding the Dual Formulation of SVM with Kernels?", "options": ["It allows us to compute the dot product of data points in the high-dimensional space without ever actually computing their coordinates in that space.", "It always requires less computational time than Logistic Regression.", "It forces the SVM to ignore the support vectors and use all training points.", "It restricts the SVM to only finding circular decision boundaries."], "answer": "It allows us to compute the dot product of data points in the high-dimensional space without ever actually computing their coordinates in that space.", "explanation": "This is the magic of the \"Kernel Trick\". The Kernel function $K(x, z)$ computes the dot product $\\phi(x)^T \\phi(z)$ directly, saving us from the computationally expensive step of mapping the data points to the higher dimension $\\phi(x)$."},
+          {"id": "sec8q3", "text": "Which of the following is considered an ADVANTAGE of using SVMs with Kernels? (According to Lecture 9 summary)", "options": ["It is extremely fast on very large datasets with millions of examples.", "It does not require tuning any parameters.", "It allows for very flexible hypotheses and guarantees finding the exact global optimum (poly-time exact optimization).", "The final decision function is very simple to interpret and explain to non-technical people."], "answer": "It allows for very flexible hypotheses and guarantees finding the exact global optimum (poly-time exact optimization).", "explanation": "SVM optimization solves a convex problem, meaning it won't get stuck in local minima (unlike Neural Networks). Kernels also provide immense flexibility to learn complex non-linear shapes."},
+          {"id": "sec8q4", "text": "Which of the following is considered a DISADVANTAGE of using SVMs? (According to Lecture 9 summary)", "options": ["They are prone to getting stuck in local minima.", "Very large problems (huge number of training examples) can become computationally intractable (too slow).", "They cannot handle misclassified examples.", "They only work for linear data."], "answer": "Very large problems (huge number of training examples) can become computationally intractable (too slow).", "explanation": "SVMs, especially with non-linear kernels, require computing the distance between pairs of examples (an $O(m^2)$ or $O(m^3)$ operation). If $m$ (number of examples) is very large, SVMs become extremely slow compared to Logistic Regression."},
+          {"id": "sec8q5", "text": "When classifying a new, unseen example using an SVM with a non-linear Kernel, the algorithm must retain and use which of the following?", "options": ["All the original training examples.", "Only the Support Vectors.", "Only the weight vector $w$.", "Only the bias term $b$."], "answer": "Only the Support Vectors.", "explanation": "Unlike linear SVM where we can just compute a single vector $w$, for Kernel SVMs, $w$ cannot be expressed explicitly. The final decision function relies on calculating the Kernel between the new example and the retained Support Vectors: $y = sign[b + \\sum t^{(i)} \\alpha_i K(x, x^{(i)})]$."},
+          {"id": "sec8q6", "text": "What happens if you use a \"Soft-margin\" extension in SVM?", "options": ["The SVM is forced to misclassify every point.", "The SVM permits some misclassified examples to allow for a wider margin and better generalization, especially if the data has noise or outliers.", "The kernel function becomes linear.", "The margin distance becomes zero."], "answer": "The SVM permits some misclassified examples to allow for a wider margin and better generalization, especially if the data has noise or outliers.", "explanation": "A \"hard margin\" SVM will fail if the data is not perfectly separable. The \"soft margin\" introduces slack variables (often controlled by parameter $C$) that allow the model to tolerate a few errors in exchange for a more robust and generalized boundary."},
+      ]
+  },
+  "gfg_quiz": {
+      title: "GeeksforGeeks - Machine Learning Quiz",
+      questions: [
+          {"id": "gfg_q1", "text": "What is overfitting in the context of machine learning models?", "options": ["Fitting a model with insufficient data", "Fitting a model too closely to the training data", "Fitting a model with too few features", "Fitting a model to the validation set"], "answer": "Fitting a model too closely to the training data", "explanation": "Overfitting occurs when a model captures noise or patterns specific to the training data, but not general trends."},
+          {"id": "gfg_q2", "text": "In reinforcement learning, what is the role of the exploration-exploitation trade-off?", "options": ["Balancing the use of supervised and unsupervised learning", "Balancing the trade-off between precision and recall", "Balancing the trade-off between exploring new actions and exploiting known actions", "All of the above"], "answer": "Balancing the trade-off between exploring new actions and exploiting known actions", "explanation": "Exploration-exploitation trade-off in reinforcement learning involves balancing the exploration of new actions and exploiting known actions to maximize rewards."},
+          {"id": "gfg_q3", "text": "How does the choice of a loss function impact the training of a machine learning model?", "options": ["The loss function has no impact on training", "The loss function determines the optimization objective", "The loss function defines the model's architecture", "The choice of loss function only impacts model evaluation"], "answer": "The loss function determines the optimization objective", "explanation": "The loss function defines the optimization objective that the model aims to minimize during training."},
+          {"id": "gfg_q4", "text": "Explain the concept of \"latent variables\" in probabilistic graphical models.", "options": ["Variables that are not observed directly but inferred from observed variables", "Variables that are directly measured in the dataset", "Variables representing missing data", "Variables used to encode temporal information"], "answer": "Variables that are not observed directly but inferred from observed variables", "explanation": "Latent variables in probabilistic graphical models are not observed directly but inferred from observed variables."},
+          {"id": "gfg_q5", "text": "What is the difference between bagging and boosting in ensemble learning?", "options": ["Bagging increases model diversity, boosting decreases it", "Bagging trains models sequentially, boosting trains them in parallel", "Bagging combines predictions using voting, boosting combines predictions using weighted averaging", "Bagging trains each model independently, boosting focuses on examples misclassified by previous models"], "answer": "Bagging trains each model independently, boosting focuses on examples misclassified by previous models", "explanation": "In bagging, models are trained independently, while in boosting, each model focuses on examples misclassified by the previous models to improve performance."},
+          {"id": "gfg_q6", "text": "What is the concept of entropy in the context of decision trees?", "options": ["The measure of impurity or disorder in a set of data", "The depth of the decision tree", "The ratio of training to testing data", "The number of leaf nodes in the tree"], "answer": "The measure of impurity or disorder in a set of data", "explanation": "Entropy is used in decision trees to quantify the impurity or disorder in a set of data."},
+          {"id": "gfg_q7", "text": "What is the purpose of the Expectation-Maximization (EM) algorithm in unsupervised learning?", "options": ["Maximizing the likelihood of the observed data", "Minimizing the reconstruction error in autoencoders", "Imputing missing values in a dataset", "Iteratively estimating parameters for mixture models"], "answer": "Iteratively estimating parameters for mixture models", "explanation": "The Expectation-Maximization algorithm is used to iteratively estimate parameters for models with latent variables, such as mixture models."},
+          {"id": "gfg_q8", "text": "What is the role of the learning_rate parameter in gradient descent optimization?", "options": ["The speed at which the algorithm converges", "The regularization strength applied to the model", "The number of iterations in the optimization process", "The size of the steps taken during each iteration"], "answer": "The size of the steps taken during each iteration", "explanation": "The learning_rate determines the size of the steps taken in the direction of the negative gradient during each iteration of gradient descent."},
+          {"id": "gfg_q9", "text": "What is the purpose of the epochs parameter in neural network training?", "options": ["The number of layers in the neural network", "The number of training examples processed in one iteration", "The learning rate for weight updates", "The number of complete passes through the entire training dataset"], "answer": "The number of complete passes through the entire training dataset", "explanation": "In neural network training, an epoch is one complete pass through the entire training dataset. The epochs parameter specifies how many times this process should be repeated."},
+          {"id": "gfg_q10", "text": "How does the choice of a kernel impact the performance of a Support Vector Machine (SVM)?", "options": ["The kernel has no impact on SVM performance", "The kernel determines the SVM's maximum margin", "The kernel defines the transformation of input features into a higher-dimensional space", "The kernel influences the learning rate during training"], "answer": "The kernel defines the transformation of input features into a higher-dimensional space", "explanation": "Kernels in SVM define the transformation of input features, allowing SVMs to handle non-linear decision boundaries."},
+          {"id": "gfg_q11", "text": "How does the Support Vector Machine (SVM) algorithm work in classification?", "options": ["It finds the nearest neighbors for each data point", "It fits a linear hyperplane to separate classes", "It uses decision trees to make predictions", "It performs clustering based on data density"], "answer": "It fits a linear hyperplane to separate classes", "explanation": "SVM aims to find a hyperplane that best separates classes in feature space."},
+          {"id": "gfg_q12", "text": "What is the purpose of the k-nearest neighbors (KNN) algorithm?", "options": ["Clustering data into k groups", "Predicting a continuous output", "Classifying data based on its neighbors", "Reducing the dimensionality of features"], "answer": "Classifying data based on its neighbors", "explanation": "KNN classifies data points based on the majority class among their k nearest neighbors."},
+          {"id": "gfg_q13", "text": "What is the purpose of dropout in neural networks?", "options": ["Reduces the model's learning rate", "Regularizes the model to prevent overfitting", "Increases the number of neurons in each layer", "Ensures convergence during training"], "answer": "Regularizes the model to prevent overfitting", "explanation": "Dropout randomly deactivates a fraction of neurons during training to prevent overfitting."},
+          {"id": "gfg_q14", "text": "In a neural network, what is the role of the activation function?", "options": ["Defines the learning rate", "Sets the number of neurons in each layer", "Introduces non-linearity to the model", "Controls the initialization of weights"], "answer": "Introduces non-linearity to the model", "explanation": "Activation functions introduce non-linearity, enabling neural networks to learn complex patterns."},
+          {"id": "gfg_q15", "text": "What is feature importance in the context of tree-based models like Random Forests?", "options": ["The importance of including a feature in the dataset", "The correlation between features", "The contribution of each feature to the model's predictions", "The number of times a feature appears in the dataset"], "answer": "The contribution of each feature to the model's predictions", "explanation": "Feature importance indicates the contribution of each feature to the model's overall predictive power."},
+          {"id": "gfg_q16", "text": "How does the bias-variance trade-off impact model performance?", "options": ["Increasing bias improves model accuracy", "Increasing variance improves model generalization", "High bias can lead to underfitting, high variance to overfitting", "Low bias and low variance lead to better models"], "answer": "High bias can lead to underfitting, high variance to overfitting", "explanation": "The bias-variance trade-off suggests finding a balance between underfitting and overfitting."},
+          {"id": "gfg_q17", "text": "What is machine learning?", "options": ["A type of computer", "A technique for teaching computers to learn from data", "A programming language", "A hardware device"], "answer": "A technique for teaching computers to learn from data", "explanation": "Machine learning is a field of artificial intelligence that focuses on developing algorithms that enable computers to learn from data."},
+          {"id": "gfg_q18", "text": "What is the purpose of a learning curve in machine learning?", "options": ["To visualize the training time of a model", "To visualize the model's accuracy over training iterations", "To visualize decision boundaries in feature space", "To visualize feature importances"], "answer": "To visualize the model's accuracy over training iterations", "explanation": "A learning curve shows how a model's performance changes over iterations or epochs during training."},
+          {"id": "gfg_q19", "text": "What is the curse of dimensionality in machine learning?", "options": ["The difficulty of visualizing high-dimensional data", "The impact of large datasets on model training time", "The increased complexity of models with more features", "The degradation of model performance as the number of features increases"], "answer": "The degradation of model performance as the number of features increases", "explanation": "The curse of dimensionality refers to challenges and increased computational demands as the number of features grows."},
+          {"id": "gfg_q20", "text": "Which of the following is an example of a classification metric?", "options": ["Mean Absolute Error (MAE)", "Root Mean Squared Error (RMSE)", "Area Under the Receiver Operating Characteristic (ROC-AUC)", "R-squared (R2)"], "answer": "Area Under the Receiver Operating Characteristic (ROC-AUC)", "explanation": "ROC-AUC is a classification metric commonly used to evaluate binary classifiers."},
+          {"id": "gfg_q21", "text": "What is the purpose of the loss function in a machine learning model?", "options": ["To measure the accuracy of the model", "To define the optimization objective", "To validate the model's predictions", "To prevent overfitting"], "answer": "To define the optimization objective", "explanation": "The loss function quantifies the difference between predicted and true values, guiding the optimization process."},
+          {"id": "gfg_q22", "text": "What is the primary purpose of a validation set in machine learning?", "options": ["To train the model", "To test the model", "To evaluate the model during training", "To compare multiple models"], "answer": "To evaluate the model during training", "explanation": "The validation set is used to assess the model's performance during training and choose hyperparameters."},
+          {"id": "gfg_q23", "text": "What is the key difference between supervised and unsupervised learning?", "options": ["The presence of labeled data in supervised learning", "The use of deep neural networks in unsupervised learning", "The requirement for large datasets in supervised learning", "The absence of algorithms in unsupervised learning"], "answer": "The presence of labeled data in supervised learning", "explanation": "Supervised learning requires labeled data, where each example has corresponding input-output pairs."},
+          {"id": "gfg_q24", "text": "What is the purpose of feature scaling in machine learning?", "options": ["To remove outliers from the data", "To standardize the range of features", "To increase the complexity of models", "To decrease the dimensionality of features"], "answer": "To standardize the range of features", "explanation": "Feature scaling ensures that all features contribute equally to the model by standardizing their ranges."},
+          {"id": "gfg_q25", "text": "What is the difference between precision and recall?", "options": ["Both measure the same thing", "Precision focuses on false positives, recall focuses on false negatives", "Precision focuses on false negatives, recall focuses on false positives", "Precision and recall are unrelated metrics"], "answer": "Precision focuses on false positives, recall focuses on false negatives", "explanation": "Precision measures the accuracy of positive predictions, while recall measures the ability to capture all positive instances."},
+          {"id": "gfg_q26", "text": "What is the role of a confusion matrix in classification?", "options": ["Visualizing decision boundaries", "Evaluating model performance", "Selecting hyperparameters", "Handling missing data"], "answer": "Evaluating model performance", "explanation": "A confusion matrix provides a summary of correct and incorrect predictions made by a classification model."},
+          {"id": "gfg_q27", "text": "What is the purpose of regularization in machine learning models?", "options": ["To increase model complexity", "To decrease model complexity", "To speed up model training", "To increase bias"], "answer": "To decrease model complexity", "explanation": "Regularization helps prevent overfitting by penalizing complex models."},
+          {"id": "gfg_q28", "text": "What is cross-validation used for in machine learning?", "options": ["Cross-training different models", "Evaluating model performance on multiple datasets", "Selecting hyperparameters", "Testing a model's generalization ability"], "answer": "Testing a model's generalization ability", "explanation": "Cross-validation helps assess how well a model will generalize to an independent dataset."},
+          {"id": "gfg_q29", "text": "In classification, what does the term \"class label\" refer to?", "options": ["The name of the model", "The output of a regression model", "The predicted category of an input", "The input features of a model"], "answer": "The predicted category of an input", "explanation": "In classification, the class label is the category assigned to an input by the model."},
+          {"id": "gfg_q30", "text": "What is the purpose of feature engineering in machine learning?", "options": ["Building better hardware", "Selecting the most relevant features", "Engineering new features using deep learning", "Extracting features from images"], "answer": "Selecting the most relevant features", "explanation": "Feature engineering involves selecting and transforming features to improve the model's performance."},
+          {"id": "gfg_q31", "text": "Which of the following is an example of an unsupervised learning algorithm?", "options": ["Linear Regression", "K-Means Clustering", "Decision Trees", "Support Vector Machines"], "answer": "K-Means Clustering", "explanation": "K-Means Clustering is an unsupervised learning algorithm used for clustering."},
+          {"id": "gfg_q32", "text": "What is the primary goal of supervised learning?", "options": ["Minimize errors in predictions", "Maximize computational efficiency", "Predict future events", "Learn from unlabeled data"], "answer": "Minimize errors in predictions", "explanation": "Supervised learning aims to learn a mapping from input features to output labels by minimizing prediction errors."},
+      ]
+  },
+}; 
+
+            // --- SELECTORS ---
+            const menuView = document.getElementById('menuView');
+            const contentView = document.getElementById('contentView');
+            const tagsContainer = document.querySelector('.tags-container');
+            const backButton = document.getElementById('backButton');
+            const quizForm = document.getElementById('quizForm');
+            const quizTitle = document.getElementById('quizTitle');
+            const lectureInfoBox = document.getElementById('lecture-info-box');
+            
+            // Score & Modal Selectors
+            const scoreTrigger = document.getElementById('scoreTrigger');
+            const scoreNumber = document.getElementById('scoreNumber');
+            const scoreRing = document.getElementById('scoreRing');
+            const summaryModal = document.getElementById('summaryModal');
+            const closeModalBtn = document.querySelector('.close-modal');
+            const questionsGrid = document.getElementById('questionsGrid');
+            const statsSection = document.getElementById('statsSection');
+            const modalResetBtn = document.getElementById('modalResetBtn');
+
+            let currentLectureKey;
+
+            // --- VIEW NAVIGATION ---
+            function showMenu() {
+                menuView.style.display = 'flex';
+                contentView.style.display = 'none';
+                summaryModal.style.display = 'none';
+            }
+
+            function showContent(contentId) {
+                // If ID is something like "Telegram_RNN", lowercase it to find key "telegram_rnn"
+                let lectureKey = contentId.replace('Lec_', 'lec').toLowerCase();
+                
+                // Fallback for custom keys like 'Midterm_Review' -> 'midterm_review' or 'Telegram_RNN' -> 'telegram_rnn'
+                if (!allQuizData[lectureKey]) {
+                     lectureKey = contentId.toLowerCase();
+                }
+
+                const quizData = allQuizData[lectureKey];
+                if (!quizData) {
+                    console.error("Quiz data not found for:", contentId, lectureKey);
+                    return;
+                }
+                
+                currentLectureKey = lectureKey;
+
+                menuView.style.display = 'none';
+                contentView.style.display = 'block';
+                
+                quizTitle.textContent = quizData.title;
+                generateQuizHTML(quizData.questions, lectureKey);
+                
+                updateScoreDisplay();
+                window.scrollTo(0, 0);
+
+                if (!localStorage.getItem('tooltipInteracted')) {
+                    const tooltip = document.getElementById('scoreTooltip');
+                    tooltip.classList.add('show');
+                }
+            }
+
+            // --- EVENTS ---
+            tagsContainer.addEventListener('click', function(e) {
+                if (e.target.dataset.contentId) {
+                    showContent(e.target.dataset.contentId);
+                }
+            });
+
+            tagsContainer.addEventListener('mouseover', function(e) {
+                if (e.target.dataset.contentId) {
+                    const id = e.target.dataset.contentId;
+                    let key = id.replace('Lec_', 'lec').toLowerCase();
+                    if(!allQuizData[key]) key = id.toLowerCase(); 
+
+                    const data = allQuizData[key];
+                    if (data) {
+                        lectureInfoBox.textContent = `${data.title} (${data.questions.length} Questions)`;
+                        lectureInfoBox.style.opacity = '1';
+                    }
+                }
+            });
+
+            tagsContainer.addEventListener('mouseout', function(e) {
+                if (!e.target.closest('.tags-container:hover')) {
+                    lectureInfoBox.style.opacity = '0';
+                }
+            });
+
+            backButton.addEventListener('click', showMenu);
+
+            // --- QUIZ LOGIC ---
+            function generateQuizHTML(questions, lectureKey) {
+                let html = '';
+                questions.forEach((q, index) => {
+                    // --- SEPARATOR LOGIC ---
+                    if (q.header) {
+                        html += `<div class="section-header">${q.header}</div>`;
+                    }
+
+                    let optionsHTML = '';
+                    q.options.forEach((opt, idx) => {
+                        optionsHTML += `
+                        <label class="neu-btn">
+                            <input type="radio" name="${q.id}" value="${idx}">
+                            <span>${opt}</span>
+                        </label>`;
+                    });
+
+                    html += `
+                        <fieldset class="question-block" data-qid="${q.id}" data-key="${lectureKey}">
+                            <div class="question-text">${index + 1}. ${q.text}</div>
+                            <div class="options-list">${optionsHTML}</div>
+                            
+                            <div class="controls">
+                                <button type="button" class="neu-btn neu-in clear-btn">Clear</button>
+                            </div>
+                            <div class="explanation-box" style="display:none; margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 10px; font-size: 0.95em; color: var(--text-main); line-height: 1.5; border-left: 4px solid var(--highlight);">
+                                <strong>Explanation:</strong> <span class="exp-text"></span>
+                            </div>
+
+                        </fieldset>
+                    `;
+                });
+
+                html += `
+                    <div class="quiz-footer">
+                        <button type="button" id="tryAgainBtn" class="neu-btn neu-out">Reset Quiz</button>
+                    </div>
+                `;
+                
+                quizForm.innerHTML = html;
+            }
+
+            // --- HANDLE ANSWERS ---
+            quizForm.addEventListener('click', function(e) {
+                const target = e.target;
+
+                if (target.classList.contains('clear-btn')) {
+                    const block = target.closest('.question-block');
+                    clearBlock(block);
+                    updateScoreDisplay();
+                    return;
+                }
+
+                if (target.id === 'tryAgainBtn') {
+                    const blocks = quizForm.querySelectorAll('.question-block');
+                    blocks.forEach(b => clearBlock(b));
+                    updateScoreDisplay();
+                    window.scrollTo({top:0, behavior:'smooth'});
+                    return;
+                }
+            });
+
+            quizForm.addEventListener('change', function(e) {
+                if (e.target.type === 'radio') {
+                    const radio = e.target;
+                    const block = radio.closest('.question-block');
+                    const qId = block.dataset.qid;
+                    // If lectureKey isn't strictly lec_, fallback to global current
+                    let key = block.dataset.key;
+                    if(!allQuizData[key]) key = currentLectureKey;
+                    
+                    const allRadios = block.querySelectorAll('input[type="radio"]');
+                    allRadios.forEach(r => r.disabled = true);
+                    
+                    const questionData = allQuizData[key].questions.find(q => q.id === qId);
+                    const correctIndex = questionData.options.indexOf(questionData.answer);
+                    const selectedIndex = parseInt(radio.value);
+                    
+                    const labels = block.querySelectorAll('label');
+                    
+                    radio.parentElement.classList.add('selected');
+
+                    
+                    if (selectedIndex === correctIndex) {
+                        radio.parentElement.classList.add('correct');
+                    } else {
+                        radio.parentElement.classList.add('incorrect');
+                        labels[correctIndex].classList.add('correct');
+                    }
+                    
+                    const expBox = block.querySelector('.explanation-box');
+                    if(expBox && questionData.explanation) {
+                        expBox.querySelector('.exp-text').innerHTML = questionData.explanation;
+                        expBox.style.display = 'block';
+                    }
+
+
+                    setTimeout(() => {
+                        const next = block.nextElementSibling;
+                        // Skip header divs if present
+                        if (next && next.classList.contains('section-header')) {
+                             const nextQ = next.nextElementSibling;
+                             if(nextQ && nextQ.classList.contains('question-block')) {
+                                const offset = nextQ.getBoundingClientRect().top + window.scrollY - 150;
+                                window.scrollTo({top: offset, behavior: 'smooth'});
+                             }
+                        }
+                        else if (next && next.classList.contains('question-block')) {
+                            const offset = next.getBoundingClientRect().top + window.scrollY - 150;
+                            window.scrollTo({top: offset, behavior: 'smooth'});
+                        }
+                    }, 500);
+
+                    updateScoreDisplay();
+                }
+            });
+
+            function clearBlock(block) {
+                const radios = block.querySelectorAll('input[type="radio"]');
+                const labels = block.querySelectorAll('label');
+                radios.forEach(r => {
+                    r.checked = false;
+                    r.disabled = false;
+                });
+                
+                labels.forEach(l => {
+                    l.classList.remove('selected', 'correct', 'incorrect');
+                });
+                const expBox = block.querySelector('.explanation-box');
+                if(expBox) expBox.style.display = 'none';
+
+            }
+
+            // --- SCOREBOARD ---
+            function updateScoreDisplay() {
+                if (!currentLectureKey) return;
+
+                const questions = allQuizData[currentLectureKey].questions;
+                const total = questions.length;
+                let correct = 0;
+
+                questions.forEach(q => {
+                    const selected = quizForm.querySelector(`input[name="${q.id}"]:checked`);
+                    if (selected) {
+                        const correctIndex = q.options.indexOf(q.answer);
+                        if (parseInt(selected.value) === correctIndex) {
+                            correct++;
+                        }
+                    }
+                });
+
+                scoreNumber.textContent = `${correct}/${total}`;
+                const percentage = (correct / total) * 100;
+                scoreRing.style.background = `conic-gradient(var(--highlight) ${percentage}%, var(--bg-color) 0)`;
+            }
+
+            scoreTrigger.addEventListener('click', () => {
+                if (!currentLectureKey) return;
+                const tooltip = document.getElementById('scoreTooltip');
+                if (tooltip.classList.contains('show')) {
+                    tooltip.classList.remove('show');
+                    localStorage.setItem('tooltipInteracted', 'true');
+                }
+                updateModalContent();
+                summaryModal.style.display = 'flex';
+            });
+
+            closeModalBtn.addEventListener('click', () => {
+                summaryModal.style.display = 'none';
+            });
+
+            summaryModal.addEventListener('click', (e) => {
+                if (e.target === summaryModal) {
+                    summaryModal.style.display = 'none';
+                }
+            });
+
+            modalResetBtn.addEventListener('click', () => {
+                const blocks = quizForm.querySelectorAll('.question-block');
+                blocks.forEach(b => clearBlock(b));
+                updateScoreDisplay();
+                summaryModal.style.display = 'none';
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            });
+
+            function updateModalContent() {
+                questionsGrid.innerHTML = '';
+                statsSection.innerHTML = '';
+
+                let correctCount = 0;
+                let incorrectCount = 0;
+                const questions = allQuizData[currentLectureKey].questions;
+                const total = questions.length;
+
+                questions.forEach((q, index) => {
+                    const qNum = document.createElement('div');
+                    qNum.className = 'q-number';
+                    qNum.textContent = index + 1;
+                    qNum.dataset.qid = q.id; 
+
+                    const selectedRadio = quizForm.querySelector(`input[name="${q.id}"]:checked`);
+                    
+                    if (selectedRadio) {
+                        const correctIndex = q.options.indexOf(q.answer);
+                        const selectedValue = parseInt(selectedRadio.value);
+
+                        if (selectedValue === correctIndex) {
+                            qNum.classList.add('correct-q');
+                            correctCount++;
+                        } else {
+                            qNum.classList.add('incorrect-q');
+                            incorrectCount++;
+                        }
+                    }
+
+                    qNum.addEventListener('click', function() {
+                        const targetId = this.dataset.qid;
+                        const targetElement = document.querySelector(`.question-block[data-qid="${targetId}"]`);
+                        
+                        if (targetElement) {
+                            summaryModal.style.display = 'none';
+                            const offset = 100; 
+                            const elementPosition = targetElement.getBoundingClientRect().top;
+                            const offsetPosition = elementPosition + window.pageYOffset - offset;
+                            window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+                            targetElement.style.transform = "scale(1.02)";
+                            setTimeout(() => { targetElement.style.transform = "scale(1)"; }, 400);
+                        }
+                    });
+
+                    questionsGrid.appendChild(qNum);
+                });
+
+                const finalScore = `${correctCount} / ${total}`;
+                const remaining = total - correctCount - incorrectCount;
+                
+                statsSection.innerHTML = `
+                    <p><span style="color: var(--correct)">Correct Answers:</span> <strong>${correctCount}</strong></p>
+                    <p><span style="color: var(--incorrect)">Incorrect Answers:</span> <strong>${incorrectCount}</strong></p>
+                    <p><span style="color: var(--text-light)">Remaining:</span> <strong>${remaining}</strong></p>
+                `;
+                document.getElementById('modalFinalScore').textContent = `Final Score: ${finalScore}`;
+            }
+
+        });
+    </script>
+</body>
+</html>
